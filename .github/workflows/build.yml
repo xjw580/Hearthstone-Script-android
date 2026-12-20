@@ -1,0 +1,31 @@
+name: Create Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare release
+        id: release
+        run: |
+          case "$GITHUB_REF_NAME" in
+            *-dev.*|*-beta.*) echo "prerelease=true" ;;
+            *) echo "prerelease=false" ;;
+          esac >> "$GITHUB_OUTPUT"
+          git log -1 --pretty=%B | tr '\n' ' ' > release-notes.md
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: hs-script_${{ github.ref_name }}
+          body_path: release-notes.md
+          prerelease: ${{ steps.release.outputs.prerelease }}
